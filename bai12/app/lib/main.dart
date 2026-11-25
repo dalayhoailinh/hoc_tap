@@ -37,7 +37,7 @@ class _SelectionPageState extends State<SelectionPage> {
     final message = await call('createBooking', {
       'ticketTypeId': _selected?['id'],
       'quantity': _quantity,
-      'totalAmount': _total,
+      'totalAmount': 1,
     });
     if (mounted) setState(() => _message = message);
     await _load();
