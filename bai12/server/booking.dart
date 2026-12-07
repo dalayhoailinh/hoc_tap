@@ -1,3 +1,5 @@
+import 'dart:math';
+
 const maxTicketsPerBooking = 10;
 const maxBookingsPerUser = 4;
 
@@ -51,4 +53,41 @@ Map<String, dynamic> planBooking(
     'totalAmount': (ticketType['price'] as int) * want,
     'isFree': (ticketType['price'] as int) == 0,
   };
+}
+
+Map<String, dynamic> buildBookingDoc(
+  String uid,
+  Map<String, dynamic> event,
+  Map<String, dynamic> plan,
+  DateTime now,
+) {
+  final bool isFree = plan['isFree'];
+  return {
+    'userId': uid,
+    'eventTitle': event['title'],
+    'eventStartAt': event['startAt'],
+    'ticketTypeId': plan['ticketTypeId'],
+    'ticketTypeName': plan['ticketTypeName'],
+    'price': plan['price'],
+    'quantity': plan['quantity'],
+    'totalAmount': plan['totalAmount'],
+    'status': isFree ? 'confirmed' : 'pending',
+    'paymentStatus': isFree ? 'not_required' : 'awaiting',
+    'createdAt': now.toIso8601String(),
+  };
+}
+
+List<dynamic> applySold(
+  List<dynamic> ticketTypes,
+  String ticketTypeId,
+  int quantity,
+  int direction, // +1: sell, -1: refund
+) {
+  return [
+    for (final t in ticketTypes)
+      if (t['id'] == ticketTypeId)
+        {...t, 'sold': max(0, t['sold'] + direction * quantity)}
+      else
+        t,
+  ];
 }

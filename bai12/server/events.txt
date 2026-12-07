@@ -1,1 +1,1 @@
-{"id":"e1","title":"Đêm nhạc","startAt":"2030-12-24T19:00:00","ticketsSold":0,"ticketTypes":[{"id":"moi","name":"Vé mời","price":0,"quantity":5,"sold":0},{"id":"vip","name":"VIP","price":500000,"quantity":3,"sold":0}]}
+{"id":"e1","title":"Đêm nhạc","startAt":"2030-12-24T19:00:00","ticketsSold":1,"ticketTypes":[{"id":"moi","name":"Vé mời","price":0,"quantity":5,"sold":0},{"id":"vip","name":"VIP","price":500000,"quantity":3,"sold":1}]}

@@ -33,5 +33,12 @@ void main() {
   final ca4 = planBooking({'ticketTypeId': 'vip', 'quantity': 1}, types, 4);
   check('Đủ 4 đơn rồi', ca4['code'].toString(), 'booking-limit');
 
+  final ca5 = applySold(types, 'vip', 1, 1);
+  check('Bán 1 thì sold là 3', ca5.first['sold'].toString(), '3');
+  check('Bán 1 thì name vẫn là VIP', ca5.first['name'].toString(), 'VIP');
+
+  final ca6 = applySold(types, 'vip', 9, -1);
+  check('Trả 9 thì sold là 0', ca6.first['sold'].toString(), '0');
+
   print('$passed/$total ca đúng');
 }

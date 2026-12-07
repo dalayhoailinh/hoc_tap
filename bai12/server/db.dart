@@ -30,3 +30,26 @@ void writeDoc(String path, Map<String, dynamic> doc) {
   File('$name.txt')
       .writeAsStringSync(docs.map((d) => '${jsonEncode(d)}\n').join());
 }
+
+class Tx {
+  final draft = <String, Map<String, dynamic>>{};
+
+  Future<Map<String, dynamic>?> get(String path) async {
+    return readDoc(path);
+  }
+
+  void set(String path, Map<String, dynamic> doc) {
+    draft[path] = doc;
+  }
+}
+
+Future<Map<String, dynamic>> runTransaction(
+  Future<Map<String, dynamic>> Function(Tx tx) body,
+) async {
+  final tx = Tx();
+  final result = await body(tx);
+  for (final path in tx.draft.keys) {
+    writeDoc(path, tx.draft[path]!);
+  }
+  return result;
+}

@@ -1,0 +1,1 @@
+{"id":"an_1796604071229","userId":"an","eventTitle":"Đêm nhạc","eventStartAt":"2030-12-24T19:00:00","ticketTypeId":"vip","ticketTypeName":"VIP","price":500000,"quantity":1,"totalAmount":500000,"status":"pending","paymentStatus":"awaiting","createdAt":"2026-12-07T07:41:11.233940"}

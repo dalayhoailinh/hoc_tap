@@ -32,15 +32,42 @@ Future<Map<String, dynamic>> createBooking(
       quantity > maxTicketsPerBooking) {
     throw HttpsError(400, 'invalid-argument', 'Dữ liệu đặt vé không hợp lệ.');
   }
-  final event = readDoc('events/e1');
-  if (event == null) {
-    throw HttpsError(404, 'event-not-found', 'Sự kiện không tồn tại.');
-  }
-  final plan = planBooking(input, event['ticketTypes'], 0);
-  if (!plan['ok']) {
-    throw HttpsError(400, plan['code'], plan['message']);
-  }
-  return plan;
+
+  // TEMP: check duplicate
+  final bookingId = '${uid}_${DateTime.now().millisecondsSinceEpoch}';
+
+  return await runTransaction((tx) async {
+    final event = await tx.get('events/e1');
+    if (event == null) {
+      throw HttpsError(404, 'not-found', 'Sự kiện không tồn tại.');
+    }
+    final buyer = await tx.get('buyers/$uid');
+    final count = buyer?['bookingCount'] as int? ?? 0;
+    final plan = planBooking(input, event['ticketTypes'], count);
+    if (plan['ok'] != true) {
+      throw HttpsError(400, plan['code'], plan['message']);
+    }
+    tx.set(
+      'bookings/$bookingId',
+      buildBookingDoc(uid, event, plan, DateTime.now()),
+    );
+    tx.set('events/e1', {
+      ...event,
+      'ticketTypes': applySold(
+        event['ticketTypes'],
+        plan['ticketTypeId'],
+        plan['quantity'],
+        1,
+      ),
+      'ticketsSold': (event['ticketsSold'] as int? ?? 0) + plan['quantity'],
+    });
+    tx.set('buyers/$uid', {'bookingCount': count + 1});
+    return {
+      'bookingId': bookingId,
+      'duplicate': false,
+      'paymentRequired': !plan['isFree'],
+    };
+  });
 }
 
 Future<void> route(HttpRequest req) async {
