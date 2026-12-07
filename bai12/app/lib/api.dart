@@ -14,11 +14,25 @@ Future<Map<String, dynamic>> get(String path) async {
   return jsonDecode(res.body);
 }
 
-Future<String> call(String name, Map<String, dynamic> data) async {
+class FunctionsException {
+  final String code;
+  final String message;
+
+  FunctionsException(this.code, this.message);
+}
+
+Future<Map<String, dynamic>> call(
+  String name,
+  Map<String, dynamic> data,
+) async {
   final res = await http.post(
     _url('/$name'),
     headers: _headers(),
     body: jsonEncode(data),
   );
-  return '${res.statusCode} ${res.body}';
+  final Map<String, dynamic> body = jsonDecode(res.body);
+  if (res.statusCode != 200) {
+    throw FunctionsException(body['code'] ?? '', body['error']);
+  }
+  return body;
 }

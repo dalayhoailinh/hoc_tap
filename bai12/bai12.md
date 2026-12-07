@@ -527,9 +527,10 @@ Vỏ, `api.dart`: thay hàm `call` TẠM bằng bản trả dữ liệu hoặc n
 
 ```dart
 class FunctionsException {
-  FunctionsException(this.code, this.message);
   final String code;
   final String message;
+
+  FunctionsException(this.code, this.message);
 }
 
 // Like a Firebase callable: the result, or the server's code + message.

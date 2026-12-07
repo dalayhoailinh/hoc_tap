@@ -97,6 +97,12 @@ Future<void> route(HttpRequest req) async {
   if (route == 'POST /createBooking') {
     return send(req, 200, await createBooking(uid, body));
   }
+  if (route == 'GET /bookings') {
+    final mine = readCollection('bookings')
+        .where((b) => b['userId'] == uid)
+        .toList();
+    return send(req, 200, {'bookings': mine});
+  }
 
   send(req, 404, {'error': 'Không có đường này'});
 }

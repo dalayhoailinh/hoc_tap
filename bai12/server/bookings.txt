@@ -1,1 +1,2 @@
 {"id":"an_41a84e42","userId":"an","eventTitle":"Đêm nhạc","eventStartAt":"2030-12-24T19:00:00","ticketTypeId":"vip","ticketTypeName":"VIP","price":500000,"quantity":1,"totalAmount":500000,"status":"pending","paymentStatus":"awaiting","createdAt":"2026-12-07T09:15:01.719411"}
+{"id":"binh_548d0256","userId":"binh","eventTitle":"Đêm nhạc","eventStartAt":"2030-12-24T19:00:00","ticketTypeId":"moi","ticketTypeName":"Vé mời","price":0,"quantity":1,"totalAmount":0,"status":"confirmed","paymentStatus":"not_required","createdAt":"2026-12-07T10:03:10.840159"}
