@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+// A real database is far away: every read takes a moment.
+const latency = Duration(milliseconds: 100);
+
 // One collection = one file (bookings.txt). One JSON doc per line.
 List<Map<String, dynamic>> readCollection(String name) {
   final file = File('$name.txt');
@@ -31,10 +34,17 @@ void writeDoc(String path, Map<String, dynamic> doc) {
       .writeAsStringSync(docs.map((d) => '${jsonEncode(d)}\n').join());
 }
 
+var version = 0;
+
 class Tx {
+  final int startVersion;
+
+  Tx(this.startVersion);
+
   final draft = <String, Map<String, dynamic>>{};
 
   Future<Map<String, dynamic>?> get(String path) async {
+    await Future.delayed(latency);
     return readDoc(path);
   }
 
@@ -46,10 +56,17 @@ class Tx {
 Future<Map<String, dynamic>> runTransaction(
   Future<Map<String, dynamic>> Function(Tx tx) body,
 ) async {
-  final tx = Tx();
-  final result = await body(tx);
-  for (final path in tx.draft.keys) {
-    writeDoc(path, tx.draft[path]!);
+  while (true) {
+    final tx = Tx(version);
+    final result = await body(tx);
+    if (tx.startVersion != version) {
+      print('Bị xung đột, thử lại...');
+      continue;
+    }
+    for (final path in tx.draft.keys) {
+      writeDoc(path, tx.draft[path]!);
+    }
+    version++;
+    return result;
   }
-  return result;
 }
