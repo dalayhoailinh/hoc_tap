@@ -26,7 +26,8 @@ Future<Map<String, dynamic>> createBooking(
   Map<String, dynamic> input,
 ) async {
   final quantity = input['quantity'];
-  if (input['ticketTypeId'] is! String ||
+  if (input['bookingIntentId'] is! String ||
+      input['ticketTypeId'] is! String ||
       quantity is! int ||
       quantity < 1 ||
       quantity > maxTicketsPerBooking) {
@@ -34,10 +35,18 @@ Future<Map<String, dynamic>> createBooking(
   }
 
   // TEMP: check duplicate
-  final bookingId = '${uid}_${DateTime.now().millisecondsSinceEpoch}';
+  final bookingId = '${uid}_${input['bookingIntentId']}';
 
   return await runTransaction((tx) async {
     final event = await tx.get('events/e1');
+    final booking = await tx.get('bookings/$bookingId');
+    if (booking != null) {
+      return {
+        'bookingId': bookingId,
+        'duplicate': true,
+        'paymentRequired': booking['status'] == 'pending',
+      };
+    }
     if (event == null) {
       throw HttpsError(404, 'not-found', 'Sự kiện không tồn tại.');
     }

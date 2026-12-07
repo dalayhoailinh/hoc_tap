@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -25,7 +27,9 @@ class _SelectionPageState extends State<SelectionPage> {
   Map<String, dynamic>? _selected;
   var _quantity = 1;
   var _message = '';
-
+  late final String _bookingIntentId = Random.secure()
+      .nextInt(1 << 31)
+      .toRadixString(16);
   int get _total => (_selected?['price'] ?? 0) * _quantity;
 
   Future<void> _load() async {
@@ -35,9 +39,9 @@ class _SelectionPageState extends State<SelectionPage> {
 
   Future<void> _submit() async {
     final message = await call('createBooking', {
+      'bookingIntentId': _bookingIntentId,
       'ticketTypeId': _selected?['id'],
       'quantity': _quantity,
-      'totalAmount': 1,
     });
     if (mounted) setState(() => _message = message);
     await _load();
