@@ -91,3 +91,12 @@ List<dynamic> applySold(
         t,
   ];
 }
+
+String? canCancel(Map<String, dynamic>? booking, String uid, DateTime now) {
+  if (booking == null) return 'booking-not-found';
+  if (uid != booking['userId']) return 'not-owner';
+  if (booking['status'] != 'confirmed') return 'not-cancellable';
+  if (!now.isBefore(DateTime.parse(booking['eventStartAt'] as String)))
+    return 'event-started';
+  return null;
+}

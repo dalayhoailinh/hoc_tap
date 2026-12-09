@@ -1,8 +1,14 @@
 import 'booking.dart';
 
 void main() {
+  final event = {
+    'id': 'e1',
+    'title': 'Đêm nhạc',
+    'startAt': '2030-12-24T21:00:00',
+  };
   final types = [
     {'id': 'vip', 'name': 'VIP', 'price': 500000, 'quantity': 3, 'sold': 2},
+    {'id': 'free', 'name': 'Free', 'price': 0, 'quantity': 10, 'sold': 0},
   ];
 
   var passed = 0;
@@ -24,7 +30,11 @@ void main() {
   );
   check('Tiền do server tính', ca1['totalAmount'].toString(), '500000');
 
-  final ca2 = planBooking({'ticketTypeId': 'free', 'quantity': 1}, types, 0);
+  final ca2 = planBooking(
+    {'ticketTypeId': 'not-found', 'quantity': 1},
+    types,
+    0,
+  );
   check('Loại vé bịa', ca2['code'].toString(), 'ticket-type-not-found');
 
   final ca3 = planBooking({'ticketTypeId': 'vip', 'quantity': 2}, types, 0);
@@ -39,6 +49,57 @@ void main() {
 
   final ca6 = applySold(types, 'vip', 9, -1);
   check('Trả 9 thì sold là 0', ca6.first['sold'].toString(), '0');
+
+  final ca7 = canCancel(
+    buildBookingDoc(
+      'an',
+      event,
+      planBooking({'ticketTypeId': 'free', 'quantity': 1}, types, 0),
+      DateTime(2030, 12, 24, 19, 0, 0),
+    ),
+    'an',
+    DateTime(2030, 12, 24, 20, 0, 0),
+  );
+  check('Chủ đơn hủy trước giờ diễn', ca7.toString(), 'null');
+
+  final ca8 = canCancel(null, 'an', DateTime(2030, 12, 24, 20, 0, 0));
+  check('Hủy đơn không có', ca8.toString(), 'booking-not-found');
+
+  final ca9 = canCancel(
+    buildBookingDoc(
+      'an',
+      event,
+      planBooking({'ticketTypeId': 'free', 'quantity': 1}, types, 0),
+      DateTime(2030, 12, 24, 19, 0, 0),
+    ),
+    'binh',
+    DateTime(2030, 12, 24, 20, 0, 0),
+  );
+  check('Hủy đơn của người khác', ca9.toString(), 'not-owner');
+
+  final ca10 = canCancel(
+    buildBookingDoc(
+      'an',
+      event,
+      planBooking({'ticketTypeId': 'vip', 'quantity': 1}, types, 0),
+      DateTime(2030, 12, 24, 19, 0, 0),
+    ),
+    'an',
+    DateTime(2030, 12, 24, 20, 0, 0),
+  );
+  check('Hủy đơn pending', ca10.toString(), 'not-cancellable');
+
+  final ca11 = canCancel(
+    buildBookingDoc(
+      'an',
+      event,
+      planBooking({'ticketTypeId': 'free', 'quantity': 1}, types, 0),
+      DateTime(2030, 12, 24, 19, 0, 0),
+    ),
+    'an',
+    DateTime(2030, 12, 24, 21, 0, 0),
+  );
+  check('Hủy đơn đúng giờ diễn', ca11.toString(), 'event-started');
 
   print('$passed/$total ca đúng');
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'booking.dart';
 import 'db.dart';
@@ -79,6 +80,59 @@ Future<Map<String, dynamic>> createBooking(
   });
 }
 
+// Reads first, then writes: call before any other write in `tx`
+Future<void> releaseBooking(
+  Tx tx,
+  String bookingPath,
+  Map<String, dynamic> booking,
+  String toStatus,
+) async {
+  final event = await tx.get('events/e1');
+  if (event == null) {
+    throw HttpsError(404, 'not-found', 'Sự kiện không tồn tại.');
+  }
+  final buyer = await tx.get('buyers/${booking['userId']}');
+  if (buyer != null) {
+    tx.set('buyers/${booking['userId']}', {
+      'bookingCount': max(0, (buyer['bookingCount'] as int? ?? 0) - 1),
+    });
+  }
+  tx.set(bookingPath, {
+    ...booking,
+    'status': toStatus,
+    'cancelledAt': DateTime.now().toIso8601String(),
+  });
+  tx.set('events/e1', {
+    ...event,
+    'ticketTypes': applySold(
+      event['ticketTypes'],
+      booking['ticketTypeId'],
+      booking['quantity'],
+      -1,
+    ),
+    'ticketsSold': (event['ticketsSold'] as int? ?? 0) - booking['quantity'],
+  });
+}
+
+Future<Map<String, dynamic>> cancelBooking(
+  String uid,
+  Map<String, dynamic> input,
+) async {
+  if (input['bookingId'] is! String) {
+    throw HttpsError(400, 'invalid-argument', 'Dữ liệu hủy vé không hợp lệ.');
+  }
+  final bookingPath = 'bookings/${input['bookingId']}';
+  return await runTransaction((tx) async {
+    final booking = await tx.get(bookingPath);
+    final code = canCancel(booking, uid, DateTime.now());
+    if (code != null) {
+      throw HttpsError(400, code, 'Bạn không thể hủy vé này.');
+    }
+    await releaseBooking(tx, bookingPath, booking!, 'cancelled');
+    return {'ok': true};
+  });
+}
+
 Future<void> route(HttpRequest req) async {
   final route = '${req.method} ${req.uri.path}';
   final Map<String, dynamic> body = req.method == 'POST'
@@ -94,14 +148,20 @@ Future<void> route(HttpRequest req) async {
     throw HttpsError(401, 'unauthenticated', 'Bạn cần đăng nhập.');
   }
   final uid = header.substring('Bearer '.length);
+
   if (route == 'POST /createBooking') {
     return send(req, 200, await createBooking(uid, body));
   }
+
   if (route == 'GET /bookings') {
     final mine = readCollection('bookings')
         .where((b) => b['userId'] == uid)
         .toList();
     return send(req, 200, {'bookings': mine});
+  }
+
+  if (route == 'POST /cancelBooking') {
+    return send(req, 200, await cancelBooking(uid, body));
   }
 
   send(req, 404, {'error': 'Không có đường này'});
