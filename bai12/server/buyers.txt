@@ -1,0 +1,2 @@
+{"id":"binh","bookingCount":1}
+{"id":"an","bookingCount":0}

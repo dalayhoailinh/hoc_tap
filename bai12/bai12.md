@@ -64,9 +64,7 @@ flutter pub add http
 import 'dart:convert';
 import 'dart:io';
 
-// 'bookings/an_x1' -> file bookings.txt, id an_x1. One JSON doc per line.
-File _file(String path) => File('${path.split('/')[0]}.txt');
-
+// One collection = one file (bookings.txt). One JSON doc per line.
 List<Map<String, dynamic>> readCollection(String name) {
   final file = File('$name.txt');
   if (!file.existsSync()) return [];
@@ -76,20 +74,24 @@ List<Map<String, dynamic>> readCollection(String name) {
   ];
 }
 
+// path: 'bookings/an_x1' -> collection bookings, id an_x1.
 Map<String, dynamic>? readDoc(String path) {
+  final name = path.split('/')[0];
   final id = path.split('/')[1];
-  for (final doc in readCollection(path.split('/')[0])) {
+  for (final doc in readCollection(name)) {
     if (doc['id'] == id) return doc;
   }
   return null;
 }
 
 void writeDoc(String path, Map<String, dynamic> doc) {
+  final name = path.split('/')[0];
   final id = path.split('/')[1];
-  final docs = readCollection(path.split('/')[0]);
+  final docs = readCollection(name);
   docs.removeWhere((old) => old['id'] == id);
   docs.add({'id': id, ...doc});
-  _file(path).writeAsStringSync(docs.map((d) => '${jsonEncode(d)}\n').join());
+  File('$name.txt')
+      .writeAsStringSync(docs.map((d) => '${jsonEncode(d)}\n').join());
 }
 ```
 
@@ -525,9 +527,10 @@ Vỏ, `api.dart`: thay hàm `call` TẠM bằng bản trả dữ liệu hoặc n
 
 ```dart
 class FunctionsException {
-  FunctionsException(this.code, this.message);
   final String code;
   final String message;
+
+  FunctionsException(this.code, this.message);
 }
 
 // Like a Firebase callable: the result, or the server's code + message.
