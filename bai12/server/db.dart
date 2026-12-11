@@ -53,6 +53,10 @@ class Tx {
   }
 }
 
+// Runs after a booking doc changes, with the doc before and after
+void Function(Map<String, dynamic> before, Map<String, dynamic> after)?
+onBookingUpdated;
+
 Future<Map<String, dynamic>> runTransaction(
   Future<Map<String, dynamic>> Function(Tx tx) body,
 ) async {
@@ -63,10 +67,15 @@ Future<Map<String, dynamic>> runTransaction(
       print('Bị xung đột, thử lại...');
       continue;
     }
-    for (final path in tx.draft.keys) {
-      writeDoc(path, tx.draft[path]!);
-    }
+    final before = {for (final path in tx.draft.keys) path: readDoc(path)};
+    tx.draft.forEach(writeDoc);
     version++;
+    for (final path in tx.draft.keys) {
+      final old = before[path];
+      if (path.startsWith('bookings/') && old != null) {
+        onBookingUpdated?.call(old, tx.draft[path]!);
+      }
+    }
     return result;
   }
 }

@@ -101,5 +101,16 @@ void main() {
   );
   check('Hủy đơn đúng giờ diễn', ca11.toString(), 'event-started');
 
+  check(
+    'stockReturnedByWriter(null, t1) -> true',
+    stockReturnedByWriter(null, 't1').toString(),
+    'true',
+  );
+  check(
+    'stockReturnedByWriter(null, null) -> false',
+    stockReturnedByWriter(null, null).toString(),
+    'false',
+  );
+
   print('$passed/$total ca đúng');
 }

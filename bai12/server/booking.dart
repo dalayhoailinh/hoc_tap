@@ -100,3 +100,5 @@ String? canCancel(Map<String, dynamic>? booking, String uid, DateTime now) {
     return 'event-started';
   return null;
 }
+
+bool stockReturnedByWriter(Object? before, Object? after) => before != after;

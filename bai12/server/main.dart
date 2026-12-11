@@ -100,6 +100,7 @@ Future<void> releaseBooking(
   tx.set(bookingPath, {
     ...booking,
     'status': toStatus,
+    'inventoryReleasedAt': DateTime.now().toIso8601String(),
     'cancelledAt': DateTime.now().toIso8601String(),
   });
   tx.set('events/e1', {
@@ -131,6 +132,35 @@ Future<Map<String, dynamic>> cancelBooking(
     await releaseBooking(tx, bookingPath, booking!, 'cancelled');
     return {'ok': true};
   });
+}
+
+void onBookingStatusChanged(
+  Map<String, dynamic> before,
+  Map<String, dynamic> after,
+) {
+  if (before['status'] == after['status']) return;
+  if (stockReturnedByWriter(
+    before['inventoryReleasedAt'],
+    after['inventoryReleasedAt'],
+  )) {
+    print('trigger: người hủy đã trả kho, bỏ qua');
+    return;
+  }
+  if (after['status'] == 'cancelled') {
+    final event = readDoc('events/e1')!;
+    final int ticketCount = after['quantity'];
+    writeDoc('events/e1', {
+      ...event,
+      'ticketTypes': applySold(
+        event['ticketTypes'],
+        after['ticketTypeId'],
+        ticketCount,
+        -1,
+      ),
+      'ticketsSold': event['ticketsSold'] - ticketCount,
+    });
+    print('trigger: trả $ticketCount vé về kho');
+  }
 }
 
 Future<void> route(HttpRequest req) async {
@@ -187,6 +217,7 @@ void main() async {
       ],
     });
   }
+  onBookingUpdated = onBookingStatusChanged;
   final server = await HttpServer.bind('localhost', 3000);
   print('Server chạy ở http://localhost:3000');
   server.listen(handle);
