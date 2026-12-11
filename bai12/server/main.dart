@@ -163,6 +163,14 @@ void onBookingStatusChanged(
   }
 }
 
+// What the app may write through its own door
+bool rules(String uid, String path, Map<String, dynamic> doc) {
+  if (path.startsWith('bookings/')) {
+    return false; // app cannot write bookings directly
+  }
+  return false;
+}
+
 Future<void> route(HttpRequest req) async {
   final route = '${req.method} ${req.uri.path}';
   final Map<String, dynamic> body = req.method == 'POST'
@@ -192,6 +200,17 @@ Future<void> route(HttpRequest req) async {
 
   if (route == 'POST /cancelBooking') {
     return send(req, 200, await cancelBooking(uid, body));
+  }
+
+  // App door: like the client SDK writing straight to the database
+  if (route == 'POST /write') {
+    final String path = body['path'];
+    final Map<String, dynamic> doc = body['doc'];
+    if (!rules(uid, path, doc)) {
+      throw HttpsError(403, 'permission-denied', 'Không được phép thực hiện.');
+    }
+    writeDoc(path, doc);
+    return send(req, 200, {'ok': true});
   }
 
   send(req, 404, {'error': 'Không có đường này'});
