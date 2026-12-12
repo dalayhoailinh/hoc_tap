@@ -192,9 +192,13 @@ Future<void> route(HttpRequest req) async {
   }
 
   if (route == 'GET /bookings') {
-    final mine = readCollection('bookings')
-        .where((b) => b['userId'] == uid)
-        .toList();
+    final mine =
+        readCollection('bookings').where((b) => b['userId'] == uid).toList()
+          ..sort(
+            (a, b) =>
+                DateTime.parse(b['createdAt'] as String)
+                    .compareTo(DateTime.parse(a['createdAt'] as String)),
+          );
     return send(req, 200, {'bookings': mine});
   }
 
